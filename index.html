@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>直播间点赞 Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #0f172a;
+        --panel: rgba(255, 255, 255, 0.08);
+        --panel-border: rgba(255, 255, 255, 0.12);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --primary: #ff4d6d;
+        --primary-hover: #ff6783;
+        --success: #22c55e;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top, rgba(255, 77, 109, 0.2), transparent 30%),
+          linear-gradient(135deg, #020617 0%, #111827 50%, #0f172a 100%);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .card {
+        width: min(760px, 100%);
+        border: 1px solid var(--panel-border);
+        background: var(--panel);
+        backdrop-filter: blur(16px);
+        border-radius: 24px;
+        padding: 28px;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+
+      .title {
+        font-size: 28px;
+        font-weight: 800;
+        margin: 0;
+      }
+
+      .sub {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr auto;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .input {
+        width: 100%;
+        border: 1px solid var(--panel-border);
+        background: rgba(15, 23, 42, 0.72);
+        color: var(--text);
+        border-radius: 14px;
+        padding: 14px 16px;
+        outline: none;
+        font-size: 15px;
+      }
+
+      .input:focus {
+        border-color: rgba(255, 77, 109, 0.8);
+        box-shadow: 0 0 0 4px rgba(255, 77, 109, 0.12);
+      }
+
+      .btn {
+        border: 0;
+        border-radius: 14px;
+        padding: 14px 18px;
+        font-size: 15px;
+        font-weight: 700;
+        color: white;
+        background: linear-gradient(135deg, var(--primary), #ff7aa2);
+        cursor: pointer;
+        transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+        background: linear-gradient(135deg, var(--primary-hover), #ff92b0);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn.secondary {
+        background: rgba(148, 163, 184, 0.18);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 24px;
+      }
+
+      .stat {
+        border: 1px solid var(--panel-border);
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 18px;
+        padding: 18px;
+      }
+
+      .label {
+        color: var(--muted);
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+
+      .value {
+        font-size: 32px;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      .like-count {
+        color: #fff;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        color: var(--success);
+        font-size: 13px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--success);
+        box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.12);
+      }
+
+      .log {
+        margin-top: 18px;
+        padding: 14px 16px;
+        min-height: 56px;
+        border-radius: 14px;
+        border: 1px dashed rgba(148, 163, 184, 0.28);
+        color: var(--muted);
+        background: rgba(15, 23, 42, 0.38);
+        white-space: pre-wrap;
+      }
+
+      @media (max-width: 720px) {
+        .row,
+        .stats {
+          grid-template-columns: 1fr;
+        }
+
+        .title {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="header">
+        <div>
+          <h1 class="title">直播间点赞 Demo</h1>
+          <p class="sub">支持点赞接口调用和 SSE 实时显示点赞数</p>
+        </div>
+        <div class="badge"><span class="dot"></span><span id="connState">等待连接</span></div>
+      </div>
+
+      <div class="row">
+        <input id="roomId" class="input" type="number" min="1" value="10086" placeholder="直播间 ID" />
+        <input id="userId" class="input" type="number" min="1" value="1" placeholder="用户 ID" />
+        <button id="connectBtn" class="btn secondary">连接实时数</button>
+      </div>
+
+      <div class="row">
+        <button id="likeBtn" class="btn">双击点赞</button>
+        <button id="refreshBtn" class="btn secondary">手动刷新</button>
+        <button id="resetBtn" class="btn secondary">断开连接</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="label">当前房间</div>
+          <div class="value" id="currentRoom">10086</div>
+        </div>
+        <div class="stat">
+          <div class="label">当前用户</div>
+          <div class="value" id="currentUser">1</div>
+        </div>
+        <div class="stat">
+          <div class="label">点赞总数</div>
+          <div class="value like-count" id="likeTotal">0</div>
+        </div>
+      </div>
+
+      <div class="log" id="log">还没有连接实时通道。</div>
+    </div>
+
+    <script>
+      const API_BASE = "http://127.0.0.1:8080/api/livelikes";
+
+      const roomIdEl = document.getElementById("roomId");
+      const userIdEl = document.getElementById("userId");
+      const connectBtn = document.getElementById("connectBtn");
+      const likeBtn = document.getElementById("likeBtn");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const likeTotalEl = document.getElementById("likeTotal");
+      const logEl = document.getElementById("log");
+      const connStateEl = document.getElementById("connState");
+      const currentRoomEl = document.getElementById("currentRoom");
+      const currentUserEl = document.getElementById("currentUser");
+
+      let es = null;
+
+      function appendLog(msg) {
+        logEl.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      }
+
+      function getRoomId() {
+        return Number(roomIdEl.value);
+      }
+
+      function getUserId() {
+        return Number(userIdEl.value);
+      }
+
+      function setUIRoomUser() {
+        currentRoomEl.textContent = String(getRoomId() || "-");
+        currentUserEl.textContent = String(getUserId() || "-");
+      }
+
+      async function fetchLikeTotal() {
+        const roomId = getRoomId();
+        if (!roomId) {
+          appendLog("请输入有效的 room_id");
+          return;
+        }
+
+        try {
+          const resp = await fetch(`${API_BASE}/like-count?room_id=${roomId}`);
+          if (!resp.ok) {
+            appendLog("获取房间总数失败");
+            return;
+          }
+          const text = await resp.text();
+          const match = text.match(/"like_total":(\d+)/);
+          if (match) {
+            likeTotalEl.textContent = match[1];
+            appendLog(`已刷新点赞总数：${match[1]}`);
+          }
+        } catch (err) {
+          appendLog(`刷新失败：${err.message}`);
+        }
+      }
+
+      function connectSSE() {
+        const roomId = getRoomId();
+        if (!roomId) {
+          appendLog("请输入有效的 room_id");
+          return;
+        }
+
+        if (es) {
+          es.close();
+        }
+
+        es = new EventSource(`${API_BASE}/like-count?room_id=${roomId}`);
+        connStateEl.textContent = "连接中...";
+
+        es.onopen = () => {
+          connStateEl.textContent = "已连接";
+          appendLog(`房间 ${roomId} 实时通道已连接`);
+        };
+
+        es.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (typeof data.like_total === "number") {
+              likeTotalEl.textContent = String(data.like_total);
+              appendLog(`收到推送：点赞数 = ${data.like_total}`);
+            }
+          } catch (err) {
+            appendLog("收到无法解析的 SSE 消息");
+          }
+        };
+
+        es.onerror = () => {
+          connStateEl.textContent = "连接异常/重连中";
+        };
+      }
+
+      async function sendLike() {
+        const roomId = getRoomId();
+        const userId = getUserId();
+        if (!roomId || !userId) {
+          appendLog("请输入有效的 room_id 和 user_id");
+          return;
+        }
+
+        currentRoomEl.textContent = String(roomId);
+        currentUserEl.textContent = String(userId);
+
+        try {
+          const resp = await fetch(`${API_BASE}/like`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ room_id: roomId, user_id: userId }),
+          });
+          const data = await resp.json();
+          appendLog(data.msg || "请求完成");
+          if (typeof data.like_total === "number") {
+            likeTotalEl.textContent = String(data.like_total);
+          }
+        } catch (err) {
+          appendLog(`点赞失败：${err.message}`);
+        }
+      }
+
+      connectBtn.addEventListener("click", connectSSE);
+      likeBtn.addEventListener("click", sendLike);
+      refreshBtn.addEventListener("click", fetchLikeTotal);
+      resetBtn.addEventListener("click", () => {
+        if (es) {
+          es.close();
+          es = null;
+        }
+        connStateEl.textContent = "已断开";
+        appendLog("已断开实时通道");
+      });
+
+      roomIdEl.addEventListener("change", setUIRoomUser);
+      userIdEl.addEventListener("change", setUIRoomUser);
+      setUIRoomUser();
+      connectSSE();
+      fetchLikeTotal();
+    </script>
+  </body>
+</html>

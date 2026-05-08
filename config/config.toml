@@ -1,0 +1,16 @@
+[mainConfig]
+appName = "LiveLikes"
+host = "0.0.0.0"
+port = 8888
+
+[redisConfig]
+host = "127.0.0.1"
+port = 6379
+password = ""
+db = 0
+
+[commonConfig]
+shardCount        = 16
+maxUserLike       = 10                // 单用户最多点赞10次
+aggregateInterval = 200  // 聚合间隔
+pubSubChannel     = "live:like:broadcast"  // Redis发布订阅频道
